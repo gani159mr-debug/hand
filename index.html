@@ -214,7 +214,7 @@ h3.sub{font-size:17px;margin:16px 0 4px}
   <main id="v-log" class="view">
     <div class="card"><h2>الكالندر</h2><div class="calh"><button data-cal="prev" aria-label="الشهر السابق">❮</button><b id="calm"></b><div class="row" style="gap:6px"><button class="td" data-cal="today">اليوم</button><button data-cal="next" aria-label="الشهر الجاي">❯</button></div></div>
       <div class="cal" id="cal"></div><div class="mch" id="mch"></div><div id="day"></div></div>
-    <div class="card"><div class="row sp" style="margin-bottom:8px"><h2>كل السيتات</h2><button class="btn sm" id="clrlog">مسح السجل 🔒</button></div><div id="log"></div></div>
+    <div class="card"><div class="row sp"><h2 style="margin:0">كل السيتات</h2><button class="btn sm" id="clrlog">مسح السجل 🔒</button></div><p class="mut" style="margin:4px 0 10px">نفس السيتات اللي بالكالندر، بس كلها بقائمة وحدة.</p><button class="btn" id="logtog" style="width:100%"></button><div id="log" hidden style="margin-top:10px"></div></div>
   </main>
 
   <main id="v-stats" class="view">
@@ -558,7 +558,7 @@ function setCard(g,j){const st=ST[g.status];
     const rows=(g.per?g.players.map((nm,i)=>`<tr><td class="nm">${esc(nm)}</td>${g.per.map((r,ri)=>{const R=g.rounds[ri];if(R.ty==='cheat'&&R.c===i)return `<td class="nomeld">${fmt(r[i])}<sup>غش</sup></td>`;return `<td class="${R.w===i?'w1':''}">${fmt(r[i])}${R.w===i?`<sup>${R.ty==='x'?'X':'H'}</sup>`:''}</td>`}).join('')}<td class="tot">${fmt(g.per.reduce((a,r)=>a+r[i],0))}</td></tr>`).join(''):'')+urows+(g.per?'':`<tr><td colspan="${nR+2}" class="mut" style="text-align:start;white-space:normal">الفائز: ${esc(g.players.filter((_,i)=>g.winIdx.includes(i)).join(' و '))} · الخاسر: ${esc(g.players.filter((_,i)=>!g.winIdx.includes(i)).join(' و '))}</td></tr>`);
     return `<details class="g"><summary><div class="row sp"><b>السيت ${j+1}${g.sample?' (مثال)':''}</b><span class="badge ${st[1]}">${st[0]}</span></div><span>${g.winners.length?'فاز: '+esc(g.winners.join(' و ')):'بدون فائز'}</span><span class="mut">${gts(g)?fdt(gts(g)):esc(g.date)} · ${nR} طرقات · ${g.units.map(u=>esc(u.name)+' '+fmt(u.tot)).join(' / ')}</span></summary>
       <div class="body"><p class="lbl">معلومات السيت</p>${insights(g)}<div class="scroll"><table><thead><tr><th class="nm">اللاعب</th>${Array.from({length:nR},(_,i)=>`<th>${i+1}</th>`).join('')}<th>المجموع</th></tr></thead><tbody>${rows}</tbody></table></div><button class="btn sm" data-dlog="${j}" style="margin-top:10px">حذف هذا السيت 🔒</button></div></details>`}
-let CAL=null;
+let CAL=null,LOGO=false;
 function renderLog(){
   const H=S.history,D={};H.forEach((g,j)=>{const t=gts(g);if(t)(D[dk(t)]=D[dk(t)]||[]).push(j)});
   if(!CAL){const ts=H.map(gts).filter(Boolean),t=ts.length?Math.max(...ts):Date.now(),d=new Date(t-H2);CAL={y:d.getFullYear(),m:d.getMonth(),sel:dk(t)}}
@@ -572,6 +572,7 @@ function renderLog(){
   $('mch').innerHTML=Object.keys(M).sort((a,b)=>{const[a1,a2]=a.split('-').map(Number),[b1,b2]=b.split('-').map(Number);return b1-a1||b2-a2})
     .map(k=>{const[yy,mm]=k.split('-');return `<button data-mon="${k}" class="${+yy===y&&+mm===m+1?'on':''}">${iso(mm+'/'+yy)} · ${M[k]} سيت</button>`}).join('');
   $('day').innerHTML=dayHTML(CAL.sel,(D[CAL.sel]||[]));
+  $('logtog').textContent=(LOGO?'إخفاء القائمة':'عرض كل السيتات')+' ('+H.length+')';$('logtog').hidden=!H.length;$('log').hidden=!LOGO&&!!H.length;
   $('log').innerHTML=H.length?[...H].reverse().map((g,k)=>setCard(g,H.length-1-k)).join('')
    :'<p class="mut">كل سيت تنهيه، مكتمل أو لا، ينحفظ هنا.</p>';
 }
@@ -870,8 +871,15 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!S||!CAL)return;const d=t.dataset;
   if(d.cal){if(d.cal==='today'){const x=new Date(Date.now()-H2);CAL={y:x.getFullYear(),m:x.getMonth(),sel:dk(Date.now())}}else{const x=new Date(CAL.y,CAL.m+(d.cal==='next'?1:-1),1);CAL.y=x.getFullYear();CAL.m=x.getMonth()}renderLog()}
   else if(d.day){CAL.sel=d.day;renderLog();$('day').scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(t.id==='logtog'){LOGO=!LOGO;renderLog()}
   else if(d.per){S.per=d.per;renderStats();save()}
   else if(d.mon){const[yy,mm]=d.mon.split('-').map(Number);CAL.y=yy;CAL.m=mm-1;renderLog()}});
+/* يشيل النسخ المكررة من السجل (مثل نسخة محلية قديمة من سيت مستورد) */
+function dedupe(H){const seen=new Map();
+  for(const g of H){const im=IMPORTS.find(x=>x.id===g._id||x.date===g.date);
+    const k=im?'imp:'+im.id:(gts(g)||g.date)+'|'+(g.units||[]).map(u=>u.name+':'+u.tot).join(',');
+    const o=seen.get(k);if(!o||(!o._id&&g._id)||(im&&g._id===im.id))seen.set(k,g)}
+  const keep=new Set(seen.values());return H.filter(g=>keep.has(g))}
 function start(d){
   loadGR();GID=lsJ('hand-group',null);
   if(!GID||!isUnl(GID)){GID=null;showGate();if(FIREBASE_CONFIG)connect();return}
@@ -883,7 +891,7 @@ function start(d){
   (S.rounds||[]).forEach(r=>{if(r.ty==='color')r.ty='hand'});
   S.games=(S.games||[]).map(g=>typeof g==='string'?g:g.w);S.history=S.history||[];S.tab=S.tab||'game';
   S.imported=S.imported||[];lastCur=cur();
-  S.history=S.history.filter(g=>g.players?.[0]!=='محمد / علي');
+  S.history=dedupe(S.history.filter(g=>g.players?.[0]!=='محمد / علي'));
   if(!FIREBASE_CONFIG&&GID==='main'){for(const g of IMPORTS)if(!S.imported.includes(g.id)){const{id,...x}=g;S.history.unshift(x);S.imported.push(g.id)}}
   render();
   if(FIREBASE_CONFIG)connect();
@@ -908,7 +916,7 @@ async function connect(){
     S.rounds=(v.rounds||[]).map(r=>({w:r.w??-1,c:r.c??-1,fz:r.fz?Object.values(r.fz):[],ty:r.ty||'x',p:arr(r.p,n),nm:arr(r.nm,n)}));S.cont=!!v.cont;S.sample=!!v.sample;S.t0=v.t0||null;S.pend=v.pend||null;
     lastCur=cur();if(E.w>=n)clearE();render()});
   DB.ref(BASE+'/history').on('value',sn=>{if(pending(BASE+'/history'))return;const v=sn.val()||{};
-    S.history=Object.entries(v).map(([k,g])=>{const n=(g.players||[]).length;return{...g,_id:k,players:g.players||[],winners:g.winners||[],winIdx:g.winIdx||[],per:g.per?g.per.map(r=>arr(r,n)):null,uper:g.uper||null,units:(g.units||[]).map(u=>({...u,idx:u.idx||[]})),rounds:(g.rounds||[]).map(r=>({...r,fz:r.fz?Object.values(r.fz):[],nm:r.nm?Object.values(r.nm):[]}))}});render()});
+    S.history=Object.entries(v).map(([k,g])=>{const n=(g.players||[]).length;return{...g,_id:k,players:g.players||[],winners:g.winners||[],winIdx:g.winIdx||[],per:g.per?g.per.map(r=>arr(r,n)):null,uper:g.uper||null,units:(g.units||[]).map(u=>({...u,idx:u.idx||[]})),rounds:(g.rounds||[]).map(r=>({...r,fz:r.fz?Object.values(r.fz):[],nm:r.nm?Object.values(r.nm):[]}))}});S.history=dedupe(S.history);render()});
   DB.ref(BASE+'/match').on('value',sn=>{if(pending(BASE+'/match'))return;S.games=Object.values(sn.val()||{});render()});
   DB.ref(BASE+'/admin/pass').on('value',sn=>{if(pending(BASE+'/admin/pass'))return;S.pass=sn.val()||'';save()});
   if(GID==='main')for(const g of IMPORTS){const f=DB.ref(BASE+'/imported/'+g.id);f.transaction(v=>v?undefined:true,(err,ok)=>{if(!err&&ok){const{id,...x}=g;DB.ref(BASE+'/history/'+id).set(x)}})}
