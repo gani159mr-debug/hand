@@ -63,9 +63,9 @@ tr.sub td{background:var(--bg2);font-weight:700;color:var(--mut)}tr.sub td.nm{ba
 .btn:disabled{opacity:.45}
 .fab{position:fixed;inset-inline:0;bottom:calc(70px + env(safe-area-inset-bottom));margin:0 auto;width:min(560px,calc(100% - 28px));min-height:56px;font-size:18px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 nav.tabs{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-nav.tabs button{min-height:60px;border:0;background:none;cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);display:grid;place-items:center;gap:0;padding:6px 2px}
-nav.tabs button span{font-size:20px;line-height:1}
+nav.tabs div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.tabs a{text-decoration:none}nav.tabs button,nav.tabs a{min-height:60px;border:0;background:none;cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);display:grid;place-items:center;gap:0;padding:6px 2px}
+nav.tabs button span,nav.tabs a span{font-size:20px;line-height:1}
 nav.tabs button[aria-current=true]{color:var(--red)}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}.seg button{flex:1;min-height:46px;border:0;background:none;cursor:pointer;font-weight:700;padding:6px 4px;font-size:15px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;margin-bottom:12px}
@@ -299,6 +299,7 @@ h3.sub{font-size:17px;margin:16px 0 4px}
   <button data-tab="log"><span>♥</span>السجل</button>
   <button data-tab="stats"><span>♣</span>الإحصائيات</button>
   <button data-tab="set"><span>♦</span>الإعدادات</button>
+  <a href="cards/" title="حاسبة النزول: تصوّر ورقك وتعرف تنزل لو لا"><span>🃏</span>النزول</a>
 </div></nav>
 
 <div class="sheet" id="sheet"><div class="in" role="dialog" aria-label="تسجيل طرقة">
