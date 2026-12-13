@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>حاسبة النزول — تجربة</title>
+<meta name="theme-color" content="#0e5b3d">
+<style>
+:root{color-scheme:light dark;--felt:light-dark(#0e5b3d,#0a3526);--felt2:light-dark(#0a4430,#06231a);--bg:light-dark(#fffdf6,#18221d);--bg2:light-dark(#f3efe3,#111a16);--ink:light-dark(#141814,#ecefe8);--mut:light-dark(#5e6660,#9aa59e);--line:light-dark(#e2dccb,#2b3731);--red:light-dark(#c8102e,#ff5a6e);--gold:light-dark(#9a6b00,#e3b54c);--win:light-dark(#e6f3ea,#173a2a);--grn:light-dark(#0e7a4f,#5fd39b)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(140% 60% at 50% 0%,var(--felt),var(--felt2)) fixed;color:var(--ink);font:16px/1.5 Tajawal,"Segoe UI",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:0 auto;padding:16px 14px calc(30px + env(safe-area-inset-bottom))}
+header{color:#fff;margin:4px 2px 14px}
+h1,h2{font-family:Cairo,Tajawal,sans-serif;margin:0;line-height:1.2}
+h1{font-size:24px}header p{margin:4px 0 0;opacity:.8;font-size:14px}
+h2{font-size:17px;margin-bottom:10px}
+.card{background:var(--bg);border-radius:16px;box-shadow:0 6px 0 rgba(0,0,0,.2);padding:16px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:48px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:700 16px Tajawal,sans-serif;flex:1}
+.btn.pri{background:var(--felt);border-color:var(--felt);color:#fff}
+.btn.sm{min-height:38px;flex:0 0 auto;font-size:14px;padding:6px 12px}
+.mut{color:var(--mut);font-size:14px}
+#stage{position:relative;margin-top:12px;display:none}
+#stage canvas{width:100%;border-radius:12px;display:block}
+#status{margin-top:10px;font-size:14px;color:var(--mut);min-height:1.5em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.pc{position:relative;width:46px;height:64px;border-radius:7px;background:#fff;border:1.5px solid #cfc8b6;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 19px/1 Cairo,sans-serif;color:#141814;box-shadow:0 2px 0 rgba(0,0,0,.15);cursor:pointer;user-select:none}
+.pc i{font-style:normal;font-size:20px;margin-top:3px}
+.pc.r{color:#c8102e}
+.pc.jk{font-size:12px;color:#6a1b9a}
+.pc.low{border:2px dashed var(--gold)}
+.pc.as{background:#f3ecff}
+.pc .x{position:absolute;top:-8px;inset-inline-start:-8px;width:20px;height:20px;border-radius:50%;background:#333;color:#fff;font:700 13px/20px sans-serif;text-align:center}
+.pc.sel{outline:3px solid var(--gold);outline-offset:1px}
+.pc.mini{width:38px;height:52px;font-size:16px;cursor:default}.pc.mini i{font-size:16px}
+.pc.mini.jk{font-size:10px}
+.suits,.ranks{display:grid;gap:6px;margin-top:8px}
+.suits{grid-template-columns:repeat(5,1fr)}.ranks{grid-template-columns:repeat(7,1fr)}
+.k{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:800 18px Cairo,sans-serif;cursor:pointer}
+.k.on{background:var(--felt);color:#fff;border-color:var(--felt)}
+.k.red{color:var(--red)}.k.on.red{color:#fff}
+#res .big{font:800 44px/1.1 Cairo,sans-serif;font-variant-numeric:tabular-nums}
+.verdict{border-radius:12px;padding:10px 12px;font-weight:800;margin:8px 0 12px}
+.verdict.ok{background:var(--win);color:var(--grn)}
+.verdict.no{background:var(--bg2);color:var(--red)}
+.meld{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.meld .chips{gap:4px;flex:1}
+.meld b{font:800 18px Cairo,sans-serif;min-width:2.5em;text-align:center}
+.meld small{display:block;color:var(--mut);font-size:12px;font-weight:600}
+.tip{font-size:13px;color:var(--mut);margin:8px 0 0;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>🃏 حاسبة النزول <small style="font-size:13px;opacity:.75">تجربة</small></h1>
+  <p>صوّر ورقك وتطلعلك أحسن بيرات ونقاطها. النزول من <b>71</b>.</p>
+</header>
+
+<section class="card">
+  <div class="row">
+    <label class="btn pri" style="text-align:center;line-height:30px">📷 صوّر ورقك<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+    <label class="btn" style="text-align:center;line-height:30px">🖼️ من الصور<input id="gal" type="file" accept="image/*" hidden></label>
+  </div>
+  <p class="tip">افرش الورق مروحة بحيث <b>الزاوية اللي بيها الرقم والنوع</b> تبين بكل ورقة، وصوّر من فوق بضو زين.</p>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="status"></div>
+</section>
+
+<section class="card">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <h2 style="margin:0">ورقك <span id="cnt" class="mut"></span></h2>
+    <button class="btn sm" id="clr">مسح الكل</button>
+  </div>
+  <div class="chips" id="hand"></div>
+  <p class="tip" id="handtip">اضغط على أي ورقة حتى تبدّلها، أو × حتى تشيلها. الورق اللي بحدود صفرة الموديل مو متأكد منه.</p>
+  <div id="pad">
+    <div class="suits" id="suits"></div>
+    <div class="ranks" id="ranks"></div>
+    <p class="tip" id="padtip">اختار النوع وبعدين الرقم حتى تضيف ورقة.</p>
+  </div>
+</section>
+
+<section class="card" id="res"></section>
+</main>
+
+<script src="solver.js"></script>
+<script src="ort/ort.wasm.min.js"></script>
+<script>
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SUITS=['S','H','D','C'];
+const SYM={S:'♠',H:'♥',D:'♦',C:'♣'};
+const SNAME={S:'سبيت',H:'هارت',D:'ديمن',C:'سنك'};
+const CLASSES=[];for(const s of SUITS)for(const r of RANKS)CLASSES.push(r+s);CLASSES.push('JK');
+const IMG=512, CONF=.12, MINP=.30, LOWC=.60;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let hand=[];        // [{r,s}|{j:1}, low:bool, det:index]
+let dets=[];        // last detections (for drawing)
+let sel=-1;         // index of chip being edited
+let pSuit='S';
+let photo=null;
+
+const toCard=l=>l==='JK'?{j:1}:{r:RANKS.indexOf(l.slice(0,-1))+1,s:l.slice(-1)};
+const red=c=>!c.j&&(c.s==='H'||c.s==='D');
+function chip(c,o={}){
+  if(c.j)return `<div class="pc jk ${o.cls||''}" ${o.attr||''}>JOKER<i>🃏</i>${o.x?'<span class="x" data-x="'+o.i+'">×</span>':''}</div>`;
+  return `<div class="pc ${red(c)?'r':''} ${o.cls||''}" ${o.attr||''}>${RANKS[c.r-1]}<i>${SYM[c.s]}</i>${o.x?'<span class="x" data-x="'+o.i+'">×</span>':''}</div>`;
+}
+
+/* ---------- keypad ---------- */
+function renderPad(){
+  $('#suits').innerHTML=SUITS.map(s=>`<button class="k ${s==='H'||s==='D'?'red':''} ${pSuit===s?'on':''}" data-s="${s}">${SYM[s]}</button>`).join('')+`<button class="k" data-jk="1" style="font-size:13px">جوكر</button>`;
+  $('#ranks').innerHTML=RANKS.map((r,i)=>`<button class="k ${pSuit==='H'||pSuit==='D'?'red':''}" data-r="${i+1}">${r}</button>`).join('');
+  $('#padtip').textContent=sel>=0?'تبدّل الورقة المحددة: اختار النوع وبعدين الرقم (أو جوكر).':'اختار النوع وبعدين الرقم حتى تضيف ورقة.';
+}
+function count(c){return hand.filter(h=>c.j?h.j:(!h.j&&h.r===c.r&&h.s===c.s)).length}
+function put(c){
+  if(sel>=0){hand[sel]={...c};sel=-1}
+  else{
+    if(c.j?count(c)>=2:count(c)>=2){flash(c.j?'بس جوكرين بالدست':'هاي الورقة موجودة مرتين (الدست بي نسختين بس)');return}
+    hand.push({...c});
+  }
+  render();
+}
+function flash(t){const s=$('#status');s.textContent=t;s.style.color='var(--red)';clearTimeout(flash.t);flash.t=setTimeout(()=>{s.style.color='';s.textContent=''},2500)}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-s],[data-r],[data-jk],[data-x],[data-i],#clr');if(!t)return;
+  if(t.dataset.x!=null){hand.splice(+t.dataset.x,1);sel=-1;render();return}
+  if(t.dataset.i!=null){const i=+t.dataset.i;sel=sel===i?-1:i;if(sel>=0&&!hand[i].j)pSuit=hand[i].s;render();return}
+  if(t.dataset.s){pSuit=t.dataset.s;renderPad();return}
+  if(t.dataset.r){put({r:+t.dataset.r,s:pSuit});return}
+  if(t.dataset.jk){put({j:1});return}
+  if(t.id==='clr'){hand=[];sel=-1;dets=[];draw();render()}
+});
+
+/* ---------- result ---------- */
+function render(){
+  renderPad();
+  hand.sort((a,b)=>(a.j?99:SUITS.indexOf(a.s)*20+a.r)-(b.j?99:SUITS.indexOf(b.s)*20+b.r));
+  $('#hand').innerHTML=hand.length?hand.map((c,i)=>chip(c,{x:1,i,cls:(c.low?'low ':'')+(sel===i?'sel':''),attr:`data-i="${i}"`})).join(''):'<span class="mut">ماكو ورق بعد — صوّر أو ضيف من الأزرار.</span>';
+  $('#cnt').textContent=hand.length?`(${hand.length})`:'';
+  const R=HandSolver.solve(hand.map(c=>c.j?{j:1}:{r:c.r,s:c.s}));
+  const need=71-R.pts;
+  let h=`<h2>النتيجة</h2><div class="big">${R.pts}</div>`;
+  h+=hand.length?`<div class="verdict ${need<=0?'ok':'no'}">${need<=0?'✅ تكدر تنزل':'❌ ما تكدر تنزل بعد — تحتاج '+need+' نقطة'}</div>`:'';
+  for(const m of R.melds){
+    const cards=m.cards.map(c=>c.j?chip({j:1},{cls:'mini'}):chip(c,{cls:'mini'})).join('');
+    const sub=m.cards.filter(c=>c.j).map(c=>`الجوكر = ${RANKS[c.as.r-1]}${SYM[c.as.s]}`).join('، ');
+    h+=`<div class="meld"><div><b>${m.pts}</b><small>${m.type==='run'?'مرتب':'متشابه'}</small></div><div class="chips">${cards}</div></div>${sub?`<div class="mut" style="margin:-4px 0 4px">${sub}</div>`:''}`;
+  }
+  if(R.rest.length)h+=`<div class="meld"><div><b>—</b><small>تبقى</small></div><div class="chips">${R.rest.map(c=>chip(c,{cls:'mini'})).join('')}</div></div>`;
+  $('#res').innerHTML=h;
+}
+
+/* ---------- model ---------- */
+let sess=null,csess=null;
+async function loadModel(){
+  if(sess)return sess;
+  status('⏳ دا يحمّل الموديل (أول مرة بس)…');
+  ort.env.wasm.wasmPaths=new URL('ort/',location.href).href;
+  ort.env.wasm.numThreads=1;
+  [sess,csess]=await Promise.all([ort.InferenceSession.create('model.onnx',{executionProviders:['wasm']}),ort.InferenceSession.create('cls.onnx',{executionProviders:['wasm']})]);
+  return sess;
+}
+/* stage 2: read every corner again from the full-resolution photo */
+async function classify(bmp,boxes){
+  if(!boxes.length)return;
+  const R=64,n=boxes.length,f=new Float32Array(n*3*R*R),c=new OffscreenCanvas(R,R),x=c.getContext('2d');x.imageSmoothingQuality='high';
+  boxes.forEach((b,i)=>{
+    const s=Math.max(b.x1-b.x0,b.y1-b.y0)*1.1,cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
+    x.fillStyle='rgb(114,114,114)';x.fillRect(0,0,R,R);
+    x.drawImage(bmp,cx-s/2,cy-s/2,s,s,0,0,R,R);
+    const d=x.getImageData(0,0,R,R).data,N=R*R,o=i*3*N;
+    for(let j=0;j<N;j++){f[o+j]=d[j*4]/255;f[o+N+j]=d[j*4+1]/255;f[o+2*N+j]=d[j*4+2]/255}
+  });
+  const out=await csess.run({[csess.inputNames[0]]:new ort.Tensor('float32',f,[n,3,R,R])});
+  const v=out[csess.outputNames[0]].data,K=v.length/n;
+  boxes.forEach((b,i)=>{
+    const l=v.subarray(i*K,i*K+K),mx=Math.max(...l);let z=0;const e=Array.from(l,q=>{const t=Math.exp(q-mx);z+=t;return t});
+    let best=0;for(let k=1;k<K;k++)if(e[k]>e[best])best=k;
+    b.c=best;b.p=e[best]/z;
+  });
+}
+function status(t){$('#status').style.color='';$('#status').textContent=t}
+
+async function detect(bmp){
+  const W=bmp.width,H=bmp.height,sc=Math.min(IMG/W,IMG/H);
+  const w=Math.round(W*sc),h=Math.round(H*sc),px=(IMG-w)/2|0,py=(IMG-h)/2|0;
+  const c=new OffscreenCanvas(IMG,IMG),x=c.getContext('2d');
+  x.fillStyle='rgb(114,114,114)';x.fillRect(0,0,IMG,IMG);x.drawImage(bmp,px,py,w,h);
+  const d=x.getImageData(0,0,IMG,IMG).data,N=IMG*IMG,f=new Float32Array(3*N);
+  for(let i=0;i<N;i++){f[i]=d[i*4]/255;f[N+i]=d[i*4+1]/255;f[2*N+i]=d[i*4+2]/255}
+  const s=await loadModel();
+  status('🔎 دا يقرا الورق…');
+  const out=await s.run({[s.inputNames[0]]:new ort.Tensor('float32',f,[1,3,IMG,IMG])});
+  const o=out[s.outputNames[0]],[,C,A]=o.dims,v=o.data,nc=C-4;
+  let boxes=[];
+  for(let a=0;a<A;a++){
+    let bc=-1,bs=0;for(let k=0;k<nc;k++){const p=v[(4+k)*A+a];if(p>bs){bs=p;bc=k}}
+    if(bs<CONF)continue;
+    const cx=v[a],cy=v[A+a],bw=v[2*A+a],bh=v[3*A+a];
+    boxes.push({c:bc,p:bs,x0:(cx-bw/2-px)/sc,y0:(cy-bh/2-py)/sc,x1:(cx+bw/2-px)/sc,y1:(cy+bh/2-py)/sc});
+  }
+  boxes.sort((a,b)=>b.p-a.p);
+  const iou=(a,b)=>{const ix=Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)),iy=Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)),I=ix*iy;return I/((a.x1-a.x0)*(a.y1-a.y0)+(b.x1-b.x0)*(b.y1-b.y0)-I)};
+  const keep=[];for(const b of boxes)if(!keep.some(k=>iou(k,b)>.45))keep.push(b);
+  await classify(bmp,keep);
+  return keep.filter(b=>b.p>=MINP);
+}
+
+/* the same card value seen more than once: the same corner twice (merge), both corners of ONE card
+   (about 3 box-sizes apart, merge), or really two copies of it (the deck has two of each) */
+function toHand(ds){
+  const by={};for(const d of ds)(by[d.c]=by[d.c]||[]).push(d);
+  const sz=b=>Math.max(b.x1-b.x0,b.y1-b.y0),cen=b=>[(b.x0+b.x1)/2,(b.y0+b.y1)/2];
+  const dist=(a,b)=>{const[a1,a2]=cen(a),[b1,b2]=cen(b);return Math.hypot(a1-b1,a2-b2)/((sz(a)+sz(b))/2)};
+  const res=[];
+  for(const c in by){
+    const U=[];for(const d of by[c].sort((a,b)=>b.p-a.p))if(!U.some(u=>dist(u,d)<.6))U.push(d);
+    const pr=[];for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){const d=dist(U[i],U[j]);if(d>2.3&&d<4.2)pr.push([Math.abs(d-3),i,j])}
+    pr.sort((a,b)=>a[0]-b[0]);const used=new Set();let n=U.length;
+    for(const[,i,j]of pr){if(used.has(i)||used.has(j))continue;used.add(i);used.add(j);n--}
+    const p=Math.max(...U.map(u=>u.p));
+    for(let k=0;k<Math.min(n,2);k++)res.push({...toCard(CLASSES[c]),low:p<LOWC});
+  }
+  const j=res.filter(c=>c.j);if(j.length>2)res.splice(0,res.length,...res.filter(c=>!c.j),...j.slice(0,2));
+  return res;
+}
+
+function draw(){
+  const cv=$('#cv');
+  if(!photo){$('#stage').style.display='none';return}
+  $('#stage').style.display='block';
+  const k=Math.min(1,1100/Math.max(photo.width,photo.height));
+  cv.width=photo.width*k;cv.height=photo.height*k;
+  const x=cv.getContext('2d');x.drawImage(photo,0,0,cv.width,cv.height);
+  x.lineWidth=Math.max(2,cv.width/400);x.font=`bold ${Math.max(11,cv.width/48)|0}px Cairo,sans-serif`;
+  for(const d of dets){
+    const lab=CLASSES[d.c],col=d.p<LOWC?'#e3b54c':'#21d07a';
+    x.strokeStyle=col;x.strokeRect(d.x0*k,d.y0*k,(d.x1-d.x0)*k,(d.y1-d.y0)*k);
+    const t=lab==='JK'?'JK':lab.slice(0,-1)+SYM[lab.slice(-1)];
+    const tw=x.measureText(t).width+8,th=parseInt(x.font.split(' ')[1]);
+    x.fillStyle=col;x.fillRect(d.x0*k,d.y0*k-th-4,tw,th+4);x.fillStyle='#000';x.fillText(t,d.x0*k+4,d.y0*k-5);
+  }
+}
+
+async function onFile(f){
+  if(!f)return;
+  try{
+    status('⏳ دا يفتح الصورة…');
+    photo=await createImageBitmap(f,{imageOrientation:'from-image'});
+    dets=[];draw();
+    const t0=performance.now();
+    dets=await detect(photo);
+    draw();
+    hand=toHand(dets);sel=-1;render();
+    const low=hand.filter(c=>c.low).length;
+    status(dets.length?`لكَيت ${hand.length} ورقة خلال ${((performance.now()-t0)/1000).toFixed(1)} ثانية${low?` — ${low} مو متأكد منها (بحدود صفرة)`:''}. تأكد منها وصحّح إذا اكو غلط.`:'ما لكَيت ورق 😕 جرّب صورة أقرب وأوضح، والزوايا تبين.');
+  }catch(e){console.error(e);status('صار خطأ: '+e.message)}
+}
+$('#cam').onchange=e=>{onFile(e.target.files[0]);e.target.value=''};
+$('#gal').onchange=e=>{onFile(e.target.files[0]);e.target.value=''};
+render();
+</script>
+</body>
+</html>
