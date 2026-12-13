@@ -78,12 +78,15 @@ h2{font-size:17px;margin-bottom:10px}
 <section class="card">
   <div class="row" style="justify-content:space-between;margin-bottom:10px">
     <h2 style="margin:0">ورقك <span id="cnt" class="mut"></span></h2>
+    <label class="mut" style="font-size:13px">عدد ورقك <select id="ncards" style="font:700 15px Tajawal,sans-serif;padding:2px 4px;border-radius:8px"><option>13</option><option selected>14</option><option>15</option><option>16</option></select></label>
     <button class="btn sm" id="clr">مسح الكل</button>
   </div>
+  <div id="cntwarn" class="verdict no" style="display:none;margin:0 0 10px"></div>
   <div class="chips" id="hand" dir="ltr"></div>
   <div class="row" id="mv" style="display:none;margin-top:10px">
     <button class="btn sm" data-mv="-1">⬅️ حركها يسار</button>
     <button class="btn sm" data-mv="1">حركها يمين ➡️</button>
+    <button class="btn sm" data-ins="0">➕ ضيف ورقة يسارها</button>
     <button class="btn sm" data-ins="1">➕ ضيف ورقة يمينها</button>
   </div>
   <p class="tip" id="handtip">الورق بنفس ترتيبك من اليسار لليمين. اضغط على ورقة حتى تبدّلها أو تحركها، أو × حتى تشيلها. الورق اللي بحدود صفرة الموديل مو متأكد منه.</p>
@@ -112,7 +115,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let hand=[];        // [{r,s}|{j:1}, low:bool, det:index]
 let dets=[];        // last detections (for drawing)
 let sel=-1;         // index of chip being edited
-let ins=-1;         // add new cards after this position (-1 = at the end)
+let ins=-1;         // new cards go in at this position (-1 = at the end)
 let opt=0,optHand='';  // which choice when a card fits two melds
 let pSuit='S';
 let photo=null;
@@ -128,14 +131,14 @@ function chip(c,o={}){
 function renderPad(){
   $('#suits').innerHTML=SUITS.map(s=>`<button class="k ${s==='H'||s==='D'?'red':''} ${pSuit===s?'on':''}" data-s="${s}">${SYM[s]}</button>`).join('')+`<button class="k" data-jk="1" style="font-size:13px">جوكر</button>`;
   $('#ranks').innerHTML=RANKS.map((r,i)=>`<button class="k ${pSuit==='H'||pSuit==='D'?'red':''}" data-r="${i+1}">${r}</button>`).join('');
-  $('#padtip').textContent=sel>=0?'تبدّل الورقة المحددة: اختار النوع وبعدين الرقم (أو جوكر).':ins>=0?'الورقة الجديدة تنضاف يمين الورقة اللي اخترتها.':'اختار النوع وبعدين الرقم حتى تضيف ورقة (تنضاف بالآخر).';
+  $('#padtip').textContent=sel>=0?'تبدّل الورقة المحددة: اختار النوع وبعدين الرقم (أو جوكر).':ins>=0?'الورقة الجديدة تنضاف بالمكان المؤشر عليه.':'اختار النوع وبعدين الرقم حتى تضيف ورقة (تنضاف بالآخر).';
 }
 function count(c){return hand.filter(h=>c.j?h.j:(!h.j&&h.r===c.r&&h.s===c.s)).length}
 function put(c){
   if(sel>=0){hand[sel]={...c};sel=-1}
   else{
     if(count(c)>=2){flash(c.j?'بس جوكرين بالدست':'هاي الورقة موجودة مرتين (الدست بي نسختين بس)');return}
-    if(ins>=0){hand.splice(ins+1,0,{...c});ins++}else hand.push({...c});
+    if(ins>=0){hand.splice(ins,0,{...c});ins++}else hand.push({...c});
   }
   render();
 }
@@ -147,7 +150,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.x!=null){hand.splice(+t.dataset.x,1);sel=-1;ins=-1;render();return}
   if(t.dataset.i!=null){const i=+t.dataset.i;sel=sel===i?-1:i;ins=-1;if(sel>=0&&!hand[i].j)pSuit=hand[i].s;render();return}
   if(t.dataset.mv&&sel>=0){const j=sel+(+t.dataset.mv);if(j>=0&&j<hand.length){[hand[sel],hand[j]]=[hand[j],hand[sel]];sel=j}render();return}
-  if(t.dataset.ins&&sel>=0){ins=sel;sel=-1;render();return}
+  if(t.dataset.ins&&sel>=0){ins=sel+(+t.dataset.ins);sel=-1;render();return}
   if(t.dataset.s){pSuit=t.dataset.s;renderPad();return}
   if(t.dataset.r){put({r:+t.dataset.r,s:pSuit});return}
   if(t.dataset.jk){put({j:1});return}
@@ -159,8 +162,11 @@ const cardTxt=c=>c.j?'الجوكر':RANKS[c.r-1]+SYM[c.s];
 function render(){
   renderPad();
   $('#mv').style.display=sel>=0?'flex':'none';
-  $('#hand').innerHTML=hand.length?hand.map((c,i)=>chip(c,{x:1,i,cls:(c.low?'low ':'')+(sel===i||ins===i?'sel':''),attr:`data-i="${i}"`})).join(''):'<span class="mut">ماكو ورق بعد — صوّر أو ضيف من الأزرار.</span>';
+  $('#hand').innerHTML=hand.length?hand.map((c,i)=>chip(c,{x:1,i,cls:(c.low?'low ':'')+(sel===i?'sel':'')+(ins>=0&&(ins===i||ins===i+1)?' sel':''),attr:`data-i="${i}"`})).join(''):'<span class="mut">ماكو ورق بعد — صوّر أو ضيف من الأزرار.</span>';
   $('#cnt').textContent=hand.length?`(${hand.length})`:'';
+  const N=+ncards(),cw=$('#cntwarn');
+  if(hand.length&&hand.length!==N){cw.style.display='block';cw.textContent=hand.length<N?`⚠️ لكَيت ${hand.length} من ${N} — ناقصة ${N-hand.length===1?'ورقة':N-hand.length+' أوراق'}. شوف الصورة وضيفها بمكانها (اضغط الورقة اللي يسارها ثم «ضيف ورقة يمينها»).`:`⚠️ لكَيت ${hand.length} وانت مختار ${N} — اكو ورقة زايدة، شيلها بـ ×.`}
+  else cw.style.display='none';
   const H=hand.map(c=>c.j?{j:1}:{r:c.r,s:c.s}),hs=JSON.stringify(H);
   if(hs!==optHand){optHand=hs;opt=0}
   const O=Arrange.options(H);if(opt>=O.length)opt=0;
@@ -198,20 +204,24 @@ async function loadModel(){
 /* stage 2: read every corner again from the full-resolution photo */
 async function classify(bmp,boxes){
   if(!boxes.length)return;
-  const R=64,n=boxes.length,f=new Float32Array(n*3*R*R),c=new OffscreenCanvas(R,R),x=c.getContext('2d');x.imageSmoothingQuality='high';
-  boxes.forEach((b,i)=>{
-    const s=Math.max(b.x1-b.x0,b.y1-b.y0)*1.1,cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
+  const V=[[1.1,0,0],[1.25,0,0],[1.1,.07,-.05]];  // [size, shift x, shift y]
+  const R=64,n=boxes.length*V.length,f=new Float32Array(n*3*R*R),c=new OffscreenCanvas(R,R),x=c.getContext('2d');x.imageSmoothingQuality='high';
+  let i=0;
+  for(const b of boxes)for(const[k,sx,sy]of V){
+    const w=b.x1-b.x0,h=b.y1-b.y0,s=Math.max(w,h)*k,cx=(b.x0+b.x1)/2+sx*w,cy=(b.y0+b.y1)/2+sy*h;
     x.fillStyle='rgb(114,114,114)';x.fillRect(0,0,R,R);
     x.drawImage(bmp,cx-s/2,cy-s/2,s,s,0,0,R,R);
     const d=x.getImageData(0,0,R,R).data,N=R*R,o=i*3*N;
     for(let j=0;j<N;j++){f[o+j]=d[j*4]/255;f[o+N+j]=d[j*4+1]/255;f[o+2*N+j]=d[j*4+2]/255}
-  });
+    i++;
+  }
   const out=await csess.run({[csess.inputNames[0]]:new ort.Tensor('float32',f,[n,3,R,R])});
   const v=out[csess.outputNames[0]].data,K=v.length/n;
-  boxes.forEach((b,i)=>{
-    const l=v.subarray(i*K,i*K+K),mx=Math.max(...l);let z=0;const e=Array.from(l,q=>{const t=Math.exp(q-mx);z+=t;return t});
-    let best=0;for(let k=1;k<K;k++)if(e[k]>e[best])best=k;
-    b.c=best;b.p=e[best]/z;
+  boxes.forEach((b,bi)=>{
+    const avg=new Float64Array(K);
+    for(let t=0;t<V.length;t++){const l=v.subarray((bi*V.length+t)*K,(bi*V.length+t+1)*K),mx=Math.max(...l);let z=0;const e=Array.from(l,q=>{const u=Math.exp(q-mx);z+=u;return u});for(let k=0;k<K;k++)avg[k]+=e[k]/z/V.length}
+    let best=0;for(let k=1;k<K;k++)if(avg[k]>avg[best])best=k;
+    b.c=best;b.p=avg[best];
   });
 }
 function status(t){$('#status').style.color='';$('#status').textContent=t}
@@ -257,6 +267,43 @@ async function detect(bmp){
   return keep.filter(b=>b.p>=MINP);
 }
 
+/* a card the detector missed leaves a hole in the fan, about two card-steps wide:
+   read that spot on purpose. Also try one step past each end of the fan. */
+async function fillGaps(bmp,ord){
+  if(ord.length<4)return ord;
+  const C=ord.map(b=>[(b.x0+b.x1)/2,(b.y0+b.y1)/2]),n=C.length;
+  const st=[];for(let i=0;i<n-1;i++)st.push([C[i+1][0]-C[i][0],C[i+1][1]-C[i][1]]);
+  const L=st.map(v=>Math.hypot(...v)),m=med(L);
+  const unit=v=>{const l=Math.hypot(...v)||1;return[v[0]/l,v[1]/l]};
+  const mk=(cx,cy,a,b,at,kind)=>{const w=((a.x1-a.x0)+(b.x1-b.x0))/2,h=((a.y1-a.y0)+(b.y1-b.y0))/2;return{x0:cx-w/2,y0:cy-h/2,x1:cx+w/2,y1:cy+h/2,at,kind,nb:[a,b]}};
+  const cand=[];
+  for(let i=0;i<n-1;i++){
+    if(L[i]<1.75*m||L[i]>5*m)continue;
+    const nbv=[st[i-1],st[i+1]].filter(Boolean).reduce((a,v)=>[a[0]+v[0],a[1]+v[1]],[0,0]);
+    if(Math.hypot(...nbv)>0){const u=unit(nbv),g=unit(st[i]);if(u[0]*g[0]+u[1]*g[1]<Math.cos(35*Math.PI/180))continue}
+    const k=Math.min(3,Math.max(1,Math.round(L[i]/m)-1));
+    for(let j=1;j<=k;j++)cand.push(mk(C[i][0]+st[i][0]*j/(k+1),C[i][1]+st[i][1]*j/(k+1),ord[i],ord[i+1],i+j/(k+1),'gap'));
+  }
+  const ends=[[0,st[0],-1],[n-1,st[n-2],1]];
+  for(const[i,v,sg]of ends){
+    if(L[sg<0?0:n-2]<.6*m||L[sg<0?0:n-2]>1.6*m)continue;
+    const cx=C[i][0]+sg*v[0],cy=C[i][1]+sg*v[1];
+    if(cx<0||cy<0||cx>bmp.width||cy>bmp.height)continue;
+    cand.push(mk(cx,cy,ord[i],ord[i],i+sg*.5,'end'));
+  }
+  if(!cand.length)return ord;
+  await classify(bmp,cand);
+  const ok=cand.filter(b=>{
+    if(ord.some(o=>iou(o,b)>.3))return false;
+    const same=b.nb.some(o=>o.c===b.c);
+    return b.kind==='gap'?(b.p>=.6&&(!same||b.p>=.85)):(b.p>=.75&&!same);
+  });
+  ok.forEach(b=>{b.added=true});
+  const all=ord.map((b,i)=>({b,t:i})).concat(ok.map(b=>({b,t:b.at})));
+  all.sort((a,b)=>a.t-b.t);
+  return all.map(o=>o.b);
+}
+
 /* the same card value seen more than once: the same corner twice (merge), both corners of ONE card
    (about 3 box-sizes apart: keep the corner that sits in the row with the others), or really two copies.
    Then put the cards in the player's order: along the fan, left to right. */
@@ -297,7 +344,7 @@ function toHand(ds){
     out.forEach(d=>{const[x,y]=cen(d);d.t=(x-mx)*ux+(y-my)*uy});
     out.sort((a,b)=>a.t-b.t);
   }
-  return out.map(d=>({...toCard(CLASSES[d.c]),low:d.p<LOWC}));
+  return out;
 }
 
 function draw(){
@@ -309,8 +356,8 @@ function draw(){
   const x=cv.getContext('2d');x.drawImage(photo,0,0,cv.width,cv.height);
   x.lineWidth=Math.max(2,cv.width/400);x.font=`bold ${Math.max(11,cv.width/48)|0}px Cairo,sans-serif`;
   for(const d of dets){
-    const lab=CLASSES[d.c],col=d.p<LOWC?'#e3b54c':'#21d07a';
-    x.strokeStyle=col;x.strokeRect(d.x0*k,d.y0*k,(d.x1-d.x0)*k,(d.y1-d.y0)*k);
+    const lab=CLASSES[d.c],col=d.added?'#ff8a00':d.p<LOWC?'#e3b54c':'#21d07a';
+    x.setLineDash(d.added?[6,4]:[]);x.strokeStyle=col;x.strokeRect(d.x0*k,d.y0*k,(d.x1-d.x0)*k,(d.y1-d.y0)*k);
     const t=lab==='JK'?'JK':lab.slice(0,-1)+SYM[lab.slice(-1)];
     const tw=x.measureText(t).width+8,th=parseInt(x.font.split(' ')[1]);
     x.fillStyle=col;x.fillRect(d.x0*k,d.y0*k-th-4,tw,th+4);x.fillStyle='#000';x.fillText(t,d.x0*k+4,d.y0*k-5);
@@ -326,11 +373,16 @@ async function onFile(f){
     const t0=performance.now();
     dets=await detect(photo);
     draw();
-    hand=toHand(dets);sel=-1;render();
-    const low=hand.filter(c=>c.low).length;
-    status(dets.length?`لكَيت ${hand.length} ورقة خلال ${((performance.now()-t0)/1000).toFixed(1)} ثانية${low?` — ${low} مو متأكد منها (بحدود صفرة)`:''}. تأكد منها وصحّح إذا اكو غلط.`:'ما لكَيت ورق 😕 جرّب صورة أقرب وأوضح، والزوايا تبين.');
+    const ord=await fillGaps(photo,toHand(dets));
+    const added=ord.filter(b=>b.added);dets=dets.concat(added);draw();
+    hand=ord.map(d=>({...toCard(CLASSES[d.c]),low:d.p<LOWC||!!d.added}));sel=-1;ins=-1;render();
+    const low=hand.filter(c=>c.low).length,N=+ncards();
+    status(dets.length?`لكَيت ${hand.length} ورقة خلال ${((performance.now()-t0)/1000).toFixed(1)} ثانية${added.length?` (${added.length} منها لكَيتها بالفراغات)`:''}${low?` — ${low} مو متأكد منها (بحدود صفرة)`:''}. تأكد منها وصحّح إذا اكو غلط.`:'ما لكَيت ورق 😕 جرّب صورة أقرب وأوضح، والزوايا تبين.');
   }catch(e){console.error(e);status('صار خطأ: '+e.message)}
 }
+function ncards(){return $('#ncards').value}
+try{const v=localStorage.getItem('hand-cards-n');if(v)$('#ncards').value=v}catch(e){}
+$('#ncards').onchange=e=>{try{localStorage.setItem('hand-cards-n',e.target.value)}catch(_){}render()};
 $('#cam').onchange=e=>{onFile(e.target.files[0]);e.target.value=''};
 $('#gal').onchange=e=>{onFile(e.target.files[0]);e.target.value=''};
 render();
